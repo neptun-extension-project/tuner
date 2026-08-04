@@ -9,7 +9,9 @@ const banner = `
 // @author       You
 // @match        https://*.neptun.elte.hu/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=elte.hu
-// @grant        none
+// @grant        GM.getValue
+// @grant        GM.setValue
+// @grant        GM.registerMenuCommand
 // ==/UserScript==
 
 `.trimStart();

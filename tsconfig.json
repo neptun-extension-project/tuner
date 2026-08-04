@@ -7,11 +7,12 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "nodenext",
+    "module": "esnext",
     "target": "esnext",
-    "types": [],
-    // For nodejs:
+    "types": ["tampermonkey"],
     "lib": ["DOM", "ESNext"],
+    "moduleResolution": "bundler",
+    // For nodejs:
     // "types": ["node"],
     // and npm install -D @types/node
 

@@ -10,5 +10,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.2.0",
     "vite-plugin-singlefile": "^2.3.3"
+  },
+  "devDependencies": {
+    "@types/tampermonkey": "^5.0.5"
   }
 }
