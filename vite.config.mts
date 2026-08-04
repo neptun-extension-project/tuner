@@ -1,4 +1,6 @@
 import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
+import vueJsx from "@vitejs/plugin-vue-jsx";
 
 const banner = `
 // ==UserScript==
@@ -17,7 +19,12 @@ const banner = `
 `.trimStart();
 
 export default defineConfig({
+	define: {
+		"process.env.NODE_ENV": JSON.stringify("production"),
+	},
 	plugins: [
+		vue(),
+		vueJsx(),
 		{
 			name: 'banner',
 			enforce: 'post',

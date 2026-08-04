@@ -1,12 +1,16 @@
-import { wrapModule } from "./common";
-import { compactMode } from "./modules/compact-mode";
-import { rankingHighlight } from "./modules/ranking-highlight";
+import { Options } from "./components/options";
+import { mountComponent, type MountedComponent } from "./component";
+import { appState } from "./state";
 
 async function main() {
-	const plugins = [compactMode(), rankingHighlight()].map(wrapModule);
-	for (const plugin of plugins) {
-		await plugin.enable();
-	}
+	let mountedOptions: MountedComponent | undefined;
+
+	GM.registerMenuCommand("Settings", () => {
+		mountedOptions = mountComponent(Options, document.body, "closed");
+	});
+
+	appState.enabledModules.add("compactMode");
+	appState.enabledModules.add("rankingHighlight");
 }
 
 main();
