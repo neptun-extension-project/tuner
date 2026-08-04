@@ -1,0 +1,45 @@
+import { defineConfig } from "vite";
+
+const banner = `
+// ==UserScript==
+// @name         nep-fine-tuner
+// @namespace    http://tampermonkey.net/
+// @version      2026-01-02
+// @description  try to take over the world!
+// @author       You
+// @match        https://*.neptun.elte.hu/*
+// @icon         https://www.google.com/s2/favicons?sz=64&domain=elte.hu
+// @grant        none
+// ==/UserScript==
+
+`.trimStart();
+
+export default defineConfig({
+	plugins: [
+		{
+			name: 'banner',
+			enforce: 'post',
+			generateBundle(_, bundle) {
+				for (const file of Object.values(bundle)) {
+					if (file.type === 'chunk') {
+						file.code = banner + file.code;
+					}
+				}
+			},
+		},
+	],
+	build: {
+		lib: {
+			entry: 'src/main.ts',
+			formats: ['iife'],
+			name: 'userscript',
+			fileName: () => 'userscript.js',
+		},
+		cssCodeSplit: false,
+		rollupOptions: {
+			output: {
+				inlineDynamicImports: true,
+			},
+		},
+	}
+});

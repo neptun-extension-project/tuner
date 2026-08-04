@@ -1,0 +1,14 @@
+{
+  "name": "tuner",
+  "version": "0.0.0",
+  "author": "",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.2.0",
+    "vite-plugin-singlefile": "^2.3.3"
+  }
+}
