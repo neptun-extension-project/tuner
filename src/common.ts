@@ -60,22 +60,6 @@ export function createModule(options: MaybeGetter<CreateModuleOptions>): ()=>Mod
 	};
 }
 
-export function wrapModule(module: Module): Module {
-	return {
-		get name() {
-			return module.name;
-		},
-		enable() {
-			console.log(`Module lifecyle [${module.name}] - enable`);
-			return module.enable();
-		},
-		disable() {
-			console.log(`Module lifecyle [${module.name}] - disable`);
-			return module.disable();
-		},
-	};
-}
-
 export function singleton<T>(fn: ()=>NonNullable<T>): ()=>NonNullable<T> {
 	let value: T | undefined;
 	return (): NonNullable<T> =>{

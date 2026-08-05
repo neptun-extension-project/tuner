@@ -3,24 +3,21 @@ import { createApp, type App, type Component } from "vue";
 export type MountedComponent = {
 	app: App<Element>,
 	container: HTMLElement,
-	root: HTMLElement,
+	unmount(): void
 };
 
-export function mountComponent(component: Component, parent: HTMLElement, mode?: ShadowRootMode): MountedComponent {
+export function mountComponent(component: Component, parent: HTMLElement): MountedComponent {
 	const container: HTMLElement = document.createElement("div");
-	let root = container;
-	if (mode) {
-		const shadow = container.attachShadow({ mode });
-		const child = document.createElement("div");
-		shadow.appendChild(child);
-		root = child;
-	}
 	parent.appendChild(container);
 	const app = createApp(component);
-	app.mount(root);
+	app.mount(container);
+	function unmount() {
+		app.unmount();
+		container.parentElement?.removeChild(container);
+	}
 	return {
 		app,
 		container,
-		root
+		unmount
 	};
 }

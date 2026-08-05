@@ -1,13 +1,10 @@
-import { Options } from "./components/options";
-import { mountComponent, type MountedComponent } from "./component";
+import { isOptionsOpen } from "./components/Options";
 import { getEnabledModules } from "./storage";
 import { setIsModuleEnabled } from "./state";
 
 async function main() {
-	let mountedOptions: MountedComponent | undefined;
-
 	GM.registerMenuCommand("Settings", () => {
-		mountedOptions = mountComponent(Options, document.body, "closed");
+		isOptionsOpen.value = true;
 	});
 
 	const enabledModules = await getEnabledModules();

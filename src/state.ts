@@ -13,6 +13,10 @@ const moduleDefs = Object.freeze({
 export const modules = Object.freeze(Object.keys(moduleDefs) as ModuleName[]);
 const moduleInstances = Object.freeze(Object.fromEntries(Object.entries(moduleDefs).map(([key, value])=>[key, value()]))) as { readonly [key in ModuleName]: Module };
 
+export function getModule(name: string): Module | undefined {
+	return moduleInstances[name as ModuleName];
+}
+
 export type ModuleName = keyof typeof moduleDefs;
 
 export type AppState = {
