@@ -1,3 +1,6 @@
+import type { HttpRequestEvent, RequestController } from "@mswjs/interceptors";
+import { interceptor } from "./interceptor";
+
 export interface Module {
 	name: string
 	enable(): Promise<void>
@@ -9,16 +12,22 @@ export type ObserveMutationsOptions = {
 	options: MutationObserverInit,
 	callback: MutationCallback
 };
+
 export type CreateModuleOptions = {
 	name: string,
 	style?: string,
 	styles?: string[],
 	observeMutations?: ObserveMutationsOptions[],
+	onRequest?: (event: {
+		request: Request,
+		controller: RequestController,
+	}) => void | Promise<void>,
 	afterEnable?: () => void | Promise<void>,
 	afterDisable?: () => void | Promise<void>,
 	beforeEnable?: () => void | Promise<void>,
 	beforeDisable?: () => void | Promise<void>,
 };
+
 export function createModule(options: MaybeGetter<CreateModuleOptions>): ()=>Module {
 	const makeOptions = getter(options);
 	return ()=>{
@@ -27,11 +36,14 @@ export function createModule(options: MaybeGetter<CreateModuleOptions>): ()=>Mod
 		const observeMutations = options.observeMutations ?? [];
 		let mountedStyles: HTMLStyleElement[] = [];
 		let observers: MutationObserver[] = [];
+		let requestListener: ((event: HttpRequestEvent)=>Promise<void>) | undefined;
+		let isEnabled = false;
 
 		return {
 			get name() { return options.name; },
 			async enable() {
 				await options.beforeEnable?.();
+
 				for (const style of styles) {
 					const el = document.createElement("style");
 					el.textContent = style;
@@ -42,10 +54,23 @@ export function createModule(options: MaybeGetter<CreateModuleOptions>): ()=>Mod
 					const observer = new MutationObserver(init.callback);
 					observer.observe(get(init.element), init.options);
 				}
+				if (options.onRequest) {
+					requestListener = async ({ request, controller }: HttpRequestEvent)=>{
+						if (isEnabled) {
+							await options.onRequest?.({ request, controller });
+						}
+					}
+					interceptor.on("request", requestListener);
+				}
+
 				await options.afterEnable?.();
+				isEnabled = true;
 			},
 			async disable() {
-				await options.afterEnable?.();
+				isEnabled = false;
+
+				await options.beforeDisable?.();
+
 				for (const el of mountedStyles) {
 					document.body.removeChild(el);
 				}
@@ -54,6 +79,10 @@ export function createModule(options: MaybeGetter<CreateModuleOptions>): ()=>Mod
 					observer.disconnect();
 				}
 				observers = [];
+				if (requestListener) {
+					interceptor.removeListener("request", requestListener);
+				}
+
 				await options.afterDisable?.();
 			},
 		};

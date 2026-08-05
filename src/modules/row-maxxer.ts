@@ -1,23 +1,23 @@
 import { createModule } from "../common";
-
-const xhrOpen = window.XMLHttpRequest.prototype.open;
-type XhrOpen = typeof xhrOpen;
+import { originalFetch } from "../interceptor";
 
 export const rowMaxxer = createModule({
 	name: "Row Maxxer",
-	afterEnable() {
-		window.XMLHttpRequest.prototype.open = function open(this: XMLHttpRequest, ...args: Parameters<XhrOpen>): ReturnType<XhrOpen> {
-			const [method, url, ...rest] = args;
-			const parsedUrl = new URL(url, window.location.toString());
-			const lastRow = parseInt(parsedUrl.searchParams.get("sortAndPage.lastRow") ?? "");
-			const limit = lastRow * 2;
-			if (!isNaN(lastRow) && lastRow < limit) {
-				parsedUrl.searchParams.set("sortAndPage.lastRow", String(limit));
+	async onRequest({ request, controller }) {
+		const newUrl = new URL(request.url);
+		const lastRow = parseInt(newUrl.searchParams.get("sortAndPage.lastRow") ?? "");
+		const limit = lastRow * 2;
+		if (!isNaN(lastRow) && lastRow < limit) {
+			newUrl.searchParams.set("sortAndPage.lastRow", String(limit));
+			const newRequest = new Request(newUrl, request);
+			const response = await originalFetch(newRequest);
+			const json = await response.json();
+			if (json.data.length > lastRow) {
+				json.data.push(json.data[json.data.length-1]);
 			}
-			return xhrOpen.call(this, method, parsedUrl.toString(), ...rest);
-		} as XhrOpen;
-	},
-	afterDisable() {
-		window.XMLHttpRequest.prototype.open = xhrOpen;
-	},
+			controller.respondWith(
+				new Response(JSON.stringify(json), response)
+			);
+		}
+	}
 });

@@ -8,6 +8,7 @@
     "dev": "concurrently \"vite build --watch\" \"vite dev\""
   },
   "dependencies": {
+    "@mswjs/interceptors": "^0.42.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.0",
     "vite-plugin-singlefile": "^2.3.3",
