@@ -1,6 +1,7 @@
 import { Options } from "./components/options";
 import { mountComponent, type MountedComponent } from "./component";
-import { appState } from "./state";
+import { getEnabledModules } from "./storage";
+import { setIsModuleEnabled } from "./state";
 
 async function main() {
 	let mountedOptions: MountedComponent | undefined;
@@ -9,8 +10,10 @@ async function main() {
 		mountedOptions = mountComponent(Options, document.body, "closed");
 	});
 
-	appState.enabledModules.add("compactMode");
-	appState.enabledModules.add("rankingHighlight");
+	const enabledModules = await getEnabledModules();
+	for (const key of enabledModules) {
+		setIsModuleEnabled(key, true);
+	}
 }
 
 main();

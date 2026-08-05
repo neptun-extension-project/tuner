@@ -3,6 +3,7 @@ import { compactMode } from "./modules/compact-mode";
 import { rankingHighlight } from "./modules/ranking-highlight";
 import { rowMaxxer } from "./modules/row-maxxer";
 import type { Module } from "./common";
+import { saveEnabledModules } from "./storage";
 
 const moduleDefs = Object.freeze({
 	compactMode,
@@ -15,25 +16,35 @@ const moduleInstances = Object.freeze(Object.fromEntries(Object.entries(moduleDe
 export type ModuleName = keyof typeof moduleDefs;
 
 export type AppState = {
-	enabledModules: Set<ModuleName>,
 	moduleStatus: Map<ModuleName, ModuleStatus>
 };
 
 export type ModuleStatus = "enabled" | "disabled" | "pending" | "error";
 
-export const appState = reactive<AppState>({
-	enabledModules: new Set(),
-	moduleStatus: new Map((Object.keys(moduleInstances) as ModuleName[]).map(name=>[name, "disabled"])),
-});
+export const enabledModules = reactive(new Set<string>());
+export function isModuleEnabled(name: string): boolean {
+	return enabledModules.has(name);
+}
+export function setIsModuleEnabled(name: string, value: boolean) {
+	if (value) {
+		enabledModules.add(name);
+	} else {
+		enabledModules.delete(name);
+	}
+}
+const moduleStatus = reactive(new Map<string, ModuleStatus>((Object.keys(moduleInstances) as ModuleName[]).map(name=>[name, "disabled"])));
+export function getModuleStatus(name: string): ModuleStatus {
+	return moduleStatus.get(name) ?? "disabled";
+}
 
 async function enableModule(name: ModuleName) {
 	try {
-		if (appState.moduleStatus.get(name) != "disabled") {
+		if (moduleStatus.get(name) != "disabled") {
 			return;
 		}
-		appState.moduleStatus.set(name, "pending");
+		moduleStatus.set(name, "pending");
 		await moduleInstances[name].enable();
-		appState.moduleStatus.set(name, "enabled");
+		moduleStatus.set(name, "enabled");
 		console.log(`Enabled module '${name}'`);
 	} catch (err) {
 		console.error(`Could not enable module '${name}'`, err);
@@ -41,19 +52,20 @@ async function enableModule(name: ModuleName) {
 }
 async function disableModule(name: ModuleName) {
 	try {
-		if (appState.moduleStatus.get(name) != "enabled") {
+		if (moduleStatus.get(name) != "enabled") {
 			return;
 		}
-		appState.moduleStatus.set(name, "pending");
+		moduleStatus.set(name, "pending");
 		await moduleInstances[name].disable();
-		appState.moduleStatus.set(name, "disabled");
+		moduleStatus.set(name, "disabled");
 		console.log(`Disabled module '${name}'`);
 	} catch (err) {
 		console.error(`Could not disable module '${name}'`, err);
 	}
 }
 
-watch(appState.enabledModules, async (values)=>{
+watch(enabledModules, async (values)=>{
+	saveEnabledModules([...values]);
 	for (const name of Object.keys(moduleInstances) as ModuleName[]) {
 		try {
 			if (values.has(name)) {
@@ -68,12 +80,3 @@ watch(appState.enabledModules, async (values)=>{
 		}
 	}
 });
-
-export function toggleModule(name: ModuleName) {
-	if (appState.enabledModules.has(name)) {
-		appState.enabledModules.delete(name)
-	}
-	else {
-		appState.enabledModules.add(name)
-	}
-}

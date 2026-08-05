@@ -1,6 +1,6 @@
 import { defineComponent } from "vue";
 import { css } from "../common";
-import { appState, modules, toggleModule } from "../state";
+import { isModuleEnabled, modules, setIsModuleEnabled } from "../state";
 
 const styles = css`
 	dialog {
@@ -15,13 +15,15 @@ export const Options = defineComponent({
 		return <>
 			<style>{styles}</style>
 			<dialog open>
-				{ modules.map(name => <>
+				{ modules.map(key => <>
 					<div>
-						<b>{ name }</b>
+						<b>{ key }</b>
 						<input
 							type="checkbox"
-							onClick={()=>toggleModule(name)}
-							checked={appState.enabledModules.has(name)}
+							onChange={(e)=>{
+								setIsModuleEnabled(key, (e.target as HTMLInputElement).checked);
+							}}
+							checked={isModuleEnabled(key)}
 						/>
 					</div>
 				</>) }
