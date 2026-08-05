@@ -9,10 +9,10 @@ export const rowMaxxer = createModule({
 		window.XMLHttpRequest.prototype.open = function open(this: XMLHttpRequest, ...args: Parameters<XhrOpen>): ReturnType<XhrOpen> {
 			const [method, url, ...rest] = args;
 			const parsedUrl = new URL(url, window.location.toString());
-			const lastRow = parseInt(parsedUrl.searchParams.get("filter.lastRow") ?? "");
-			const limit = 20;
+			const lastRow = parseInt(parsedUrl.searchParams.get("sortAndPage.lastRow") ?? "");
+			const limit = lastRow * 2;
 			if (!isNaN(lastRow) && lastRow < limit) {
-				parsedUrl.searchParams.set("filter.lastRow", String(limit));
+				parsedUrl.searchParams.set("sortAndPage.lastRow", String(limit));
 			}
 			return xhrOpen.call(this, method, parsedUrl.toString(), ...rest);
 		} as XhrOpen;
