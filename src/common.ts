@@ -119,3 +119,12 @@ export function getter<T>(maybeGetter: MaybeGetter<T>): ()=>T {
 export function get<T>(maybeGetter: MaybeGetter<T>): T {
 	return maybeGetter instanceof Function ? maybeGetter() : maybeGetter;
 }
+
+export function getIfSingle<T,V>(arr: T[], selector: (t: T)=>V): V | undefined {
+	const values = new Set(arr.map(t=>selector(t)));
+	const value = [...values][0];
+	if (value && values.size === 1) {
+		return value;
+	}
+	return undefined;
+}

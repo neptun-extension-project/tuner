@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@mswjs/interceptors": "^0.42.3",
+    "@sec-ant/gm-fetch": "^1.2.5",
     "typescript": "^7.0.2",
     "vite": "^8.2.0",
     "vite-plugin-singlefile": "^2.3.3",

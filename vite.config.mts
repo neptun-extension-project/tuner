@@ -15,6 +15,8 @@ const banner = `
 // @grant        GM.getValue
 // @grant        GM.setValue
 // @grant        GM.registerMenuCommand
+// @grant        GM.xmlHttpRequest
+// @connect      tanrend.elte.hu
 // ==/UserScript==
 
 `.trimStart();

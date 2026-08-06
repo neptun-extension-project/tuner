@@ -5,12 +5,14 @@ import { rowMaxxer } from "./modules/row-maxxer";
 import type { Module } from "./common";
 import { saveEnabledModules } from "./storage";
 import { additionalTerms } from "./modules/additional-terms";
+import { elteTimetable } from "./modules/elteTimetable";
 
 const moduleDefs = Object.freeze({
 	compactMode,
 	rankingHighlight,
 	rowMaxxer,
-	additionalTerms
+	additionalTerms,
+	elteTimetable
 } as const);
 export const modules = Object.freeze(Object.keys(moduleDefs) as ModuleName[]);
 const moduleInstances = Object.freeze(Object.fromEntries(Object.entries(moduleDefs).map(([key, value])=>[key, value()]))) as { readonly [key in ModuleName]: Module };
