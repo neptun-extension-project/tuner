@@ -1,7 +1,8 @@
 import gmFetch from "@sec-ant/gm-fetch";
 import { createModule, getIfSingle } from "../common";
 import { originalFetch } from "../interceptor";
-import type { GetCourseConnectedSubjectsResponse, GetSubjectsCoursesResponse, SchedulableSubjectsResponse } from "../api";
+import { getCourseConnectedSubjects, getRegisteredCourses, getRegisteredCoursesTerms, getSubjectApplicationTerms, type GetCourseConnectedSubjectsResponse, type GetScheduledCoursesResponse, type GetSubjectsCoursesResponse, type SchedulableSubjectsResponse } from "../api";
+import { DateTime } from "luxon";
 
 function convertSemester(semester: string): string | undefined {
 	const parts = semester.split("/");
@@ -22,6 +23,19 @@ function getElteTimetableDataUrl(semester: string, name: string): URL | undefine
 	url.searchParams.set("f",convertedSemester);
 	url.searchParams.set("k",name);
 	return url;
+}
+
+const daysOfTheWeek = Object.freeze([
+	"hétfő",
+	"kedd",
+	"szerda",
+	"csütörtök",
+	"péntek",
+	"szombat",
+	"vasárnap",
+]);
+function normalizeWeekDay(day: string) {
+	return day.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 }
 
 async function getElteTimetableData(semester: string, name: string) {
@@ -46,6 +60,7 @@ async function getElteTimetableData(semester: string, name: string) {
 		const fullTime = row.querySelector(`td[data-label="Időpont"]`)?.textContent ?? "";
 		const fillTimeParts = fullTime.split(" ");
 		const dayOfWeekText = fillTimeParts[0] ?? "";
+		const dayOfWeek = daysOfTheWeek.findIndex(e=>normalizeWeekDay(e) == normalizeWeekDay(dayOfWeekText))+1;
 		const fromTo = fillTimeParts[1];
 		const startTime = fromTo?.split("-")[0] ?? "";
 		const endTime = fromTo?.split("-")[1] ?? "";
@@ -70,6 +85,7 @@ async function getElteTimetableData(semester: string, name: string) {
 			capacity,
 			teacher,
 			dayOfWeekText,
+			dayOfWeek,
 			startTime,
 			endTime,
 			weeks
@@ -79,28 +95,57 @@ async function getElteTimetableData(semester: string, name: string) {
 		courses
 	};
 }
-
-async function getCourseConnectedSubjects(token: string, courseId: string) {
-	const url = new URL("/api/SubjectCourse/GetCourseConnectedSubjects", window.location.origin);
-	url.searchParams.set("request.courseId", courseId);
-	url.searchParams.set("sortAndPage.firstRow", "0");
-	url.searchParams.set("sortAndPage.lastRow", "100");
-	url.searchParams.set("sortAndPage.subjectName", "asc");
-
-	const response = await originalFetch(url, {
-		headers: {
-			"Authorization": `Bearer ${token}`
-		}
-	});
-	const json = await response.json() as GetCourseConnectedSubjectsResponse;
-	return json;
-}
+type ElteTimetableData = Awaited<ReturnType<typeof getElteTimetableData>>;
 
 type SubjectInfo = {
 	id: string,
 	code: string,
 	title: string,
 };
+
+function dateWithTime(dateTime: DateTime, time: string): DateTime | undefined {
+	const parts = time.split(":");
+	const hours = Number(parts[0] ?? "");
+	const minutes = Number(parts[1] ?? "");
+	if (isNaN(hours) || isNaN(minutes) || !dateTime.isValid) {
+		return;
+	}
+	return dateTime.startOf("day").set({
+		hour: hours,
+		minute: minutes,
+	});
+}
+
+function getTimetableInfo(props: {
+	timetable: ElteTimetableData,
+	subjectCodes: Set<string>,
+	courseCode: string,
+	subjectName: string,
+}) {
+	const { timetable, subjectCodes, subjectName, courseCode } = props;
+	const timetableInfos = timetable.courses.filter(e=>{
+		return e.courseCode == courseCode && subjectCodes.has(e.subjectCode) && e.subjectName == subjectName;
+	});
+	if (timetableInfos.length == 0) {
+		return;
+	}
+	const startTime = getIfSingle(timetableInfos, e=>e.startTime);
+	const endTime = getIfSingle(timetableInfos, e=>e.endTime);
+	const dayOfWeek = getIfSingle(timetableInfos, e=>e.dayOfWeek);
+	const dayOfWeekText = getIfSingle(timetableInfos, e=>e.dayOfWeekText);
+	const location = getIfSingle(timetableInfos, e=>e.location);
+	const teachers = timetableInfos.map(e=>e.teacher);
+	if (startTime && endTime && dayOfWeek && location && dayOfWeekText) {
+		return {
+			startTime,
+			endTime,
+			teachers,
+			location,
+			dayOfWeek,
+			dayOfWeekText,
+		};
+	}
+}
 
 export const elteTimetable = createModule(()=>{
 	let token: string | undefined;
@@ -135,6 +180,111 @@ export const elteTimetable = createModule(()=>{
 						new Response(JSON.stringify(json), response)
 					);
 				}
+				if (url.pathname == "/api/SubjectApplication/GetScheduledCourses") {
+					const response = await originalFetch(request);
+					const json = await response.json() as GetScheduledCoursesResponse;
+
+					if (json.data.length == 0) {
+						const termId = Number(url.searchParams.get("request.termId"));
+						const applicationTerms = await getSubjectApplicationTerms(token);
+						const applicationTerm = applicationTerms.data.find(e=>e.value == termId);
+						const registeredCourseTerms = await getRegisteredCoursesTerms(token);
+						const registeredCourseTerm = applicationTerm && registeredCourseTerms.data.find(e=>e.text === applicationTerm.text);
+						const termUuid = registeredCourseTerm?.value;
+						const termName = registeredCourseTerm?.text;
+						if (!isNaN(termId) && termUuid && termName) {
+							const registeredCourses = await getRegisteredCourses(token, termUuid);
+							for (const course of registeredCourses.data) {
+								const courseCode = course.courseCode;
+								const connectedSubjects = await getCourseConnectedSubjects(token, course.courseId);
+								const subjectCodes = new Set(connectedSubjects.data.map(e=>e.subjectCode));
+								const subjectName = course.subjectName;
+								const url = getElteTimetableDataUrl(termName, subjectName);
+								if (!url) {
+									continue;
+								}
+								const timetable = await getElteTimetableData(termName, subjectName);
+								const timetableInfo = getTimetableInfo({
+									timetable,
+									subjectCodes,
+									subjectName,
+									courseCode,
+								});
+								if (!timetableInfo) {
+									continue;
+								}
+
+								if (isNaN(timetableInfo.dayOfWeek)) {
+									continue;
+								}
+								const date = DateTime.now()
+									.startOf("week")
+									.plus({ days: timetableInfo.dayOfWeek-1 });
+
+								json.data.push({
+									subjectId: course.subjectId,
+									id: course.courseId,
+									type: course.courseType,
+									typeIdentifier: course.courseTypeIdentifier,
+									code: course.subjectCode,
+									tutorName: timetableInfo.teachers.join(", "),
+									title: course.subjectName,
+									language: "",
+									waitingStudentsCount: -1,
+									maxLimit: course.maxLimit,
+									registeredStudentsCount: -1,
+									classInstanceInfos: [{
+										dayOfWeek: timetableInfo.dayOfWeek,
+										dayOfWeekText: timetableInfo.dayOfWeekText,
+										startTime: timetableInfo.startTime,
+										endTime: timetableInfo.endTime,
+										repetition: true,
+										rooms: timetableInfo.location,
+									}],
+									classInstanceTimeTableList: [{
+										classInstanceCourseId: null,
+										courseTimeTableInformationId: null,
+										dayOfWeekText: timetableInfo.dayOfWeekText,
+										fromTime: dateWithTime(date, timetableInfo.startTime)?.toISO() ?? "",
+										toTime: dateWithTime(date, timetableInfo.endTime)?.toISO() ?? "",
+										substituteDate: date.toISO(),
+									}],
+									scheduledSubjectId: null,
+									scheduledCourseId: null,
+									comparationTypeId: "",
+									isSigned: false,
+									isFull: false,
+									willBeOnWaitingList: false,
+									isOnWaitingList: course.isWaiting,
+									signinRequirementText: "",
+									isNotStarted: course.notStart,
+									isEndorsementRequired: false,
+									minLimit: -1,
+									rankPoint1: null,
+									rankPoint2: null,
+									rankOrder: null,
+									teachingMethodId: -1,
+									teachingMethod: course.teachingMethod,
+									room: "",
+									isRankingCourse: course.isRanked,
+									maxWaitingStrength: -1,
+									indexLineId: course.indexlineId,
+									isRegistered: false,
+									termId: termUuid,
+									curriculumTemplateId: "",
+									curriculumTemplateLineId: "",
+									note: `ELTE timetable info: ${url}`,
+									description: "",
+									subjectCredit: -1,
+									strength: -1,
+									expectedRankOrder: null,
+								});
+							}
+						}
+					}
+
+					controller.respondWith(new Response(JSON.stringify(json), response));
+				}
 				if (url.pathname == "/api/SubjectApplication/GetSubjectsCourses") {
 					const response = await originalFetch(request);
 					const json = await response.json() as GetSubjectsCoursesResponse;
@@ -166,29 +316,30 @@ export const elteTimetable = createModule(()=>{
 									// with the given code in the timetable info
 									continue;
 								}
-								const result = await getCourseConnectedSubjects(token, course.id);
-								const subjectCodes = new Set(result.data.map(e=>e.subjectCode));
-								const termName = result.data[0]?.termName ?? "";
+								const connectedSubjects = await getCourseConnectedSubjects(token, course.id);
+								const subjectCodes = new Set(connectedSubjects.data.map(e=>e.subjectCode));
+								const termName = connectedSubjects.data[0]?.termName ?? "";
 								const url = getElteTimetableDataUrl(termName, course.title);
 								if (!url) {
 									continue;
 								}
+								const subjectName = course.title;
 								if (!timetable) {
-									timetable = await getElteTimetableData(termName, course.title);
+									timetable = await getElteTimetableData(termName, subjectName);
 								}
-								const timetableInfos = timetable.courses.filter(e=>{
-									return e.courseCode == course.code && subjectCodes.has(e.subjectCode);
+								const courseCode = course.code;
+								const timetableInfo = getTimetableInfo({
+									timetable,
+									subjectCodes,
+									subjectName,
+									courseCode,
 								});
-								if (timetableInfos.length != 1) {
-									continue;
-								}
-								const timetableInfo = timetableInfos[0];
 								if (!timetableInfo) {
 									continue;
 								}
 								if (course.classInstanceInfos.length == 0) {
 									course.classInstanceInfos.push({
-										dayOfWeek: -1,
+										dayOfWeek: timetableInfo.dayOfWeek,
 										dayOfWeekText: timetableInfo.dayOfWeekText,
 										startTime: timetableInfo.startTime,
 										endTime: timetableInfo.endTime,
