@@ -67,9 +67,12 @@
 
             version="''${1:?Usage: nix run .#release -- <version>}"
 
-            ${pkgs.nodejs}/bin/npm version "$version"
-            
+            ${pkgs.nodejs}/bin/npm version "$version" --no-git-tag-version
+            ${pkgs.git}/bin/git add package.json package-lock.json
             ${updateNpmHash}
+            ${pkgs.git}/bin/git add flake.nix
+            ${pkgs.git}/bin/git commit
+            ${pkgs.git}/bin/git tag "v$version"
           ''}";
         };
       }
