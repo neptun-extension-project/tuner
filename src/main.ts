@@ -1,6 +1,7 @@
 import { isOptionsOpen } from "./components/Options";
 import { getEnabledModules } from "./storage";
 import { setIsModuleEnabled } from "./state";
+import { GM } from "vite-plugin-monkey/dist/client";
 
 async function main() {
 	GM.registerMenuCommand("Settings", () => {

@@ -1,4 +1,6 @@
-const modulesKey = "nt/v1/modules"
+import { GM } from "vite-plugin-monkey/dist/client"
+
+const modulesKey = "nt/v1/modules";
 
 export async function getEnabledModules() {
 	try {

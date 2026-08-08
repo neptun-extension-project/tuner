@@ -1,27 +1,29 @@
 {
   "name": "tuner",
+  "description": "nep-(fine)-tuner",
   "version": "0.0.0",
-  "author": "",
+  "author": "k",
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "concurrently \"vite build --watch\" \"vite dev\""
+    "check": "tsc --noEmit",
+    "dev": "vite"
   },
   "dependencies": {
     "@mswjs/interceptors": "^0.42.3",
     "@sec-ant/gm-fetch": "^1.2.5",
     "luxon": "^3.7.2",
     "typescript": "^7.0.2",
-    "vite": "^8.2.0",
     "vite-plugin-singlefile": "^2.3.3",
     "vue": "^3.5.40"
   },
   "devDependencies": {
     "@types/luxon": "^3.7.3",
     "@types/node": "^26.1.2",
-    "@types/tampermonkey": "^5.0.5",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vitejs/plugin-vue-jsx": "^5.1.6",
-    "concurrently": "^10.0.4"
+    "concurrently": "^10.0.4",
+    "vite": "^8.2.1",
+    "vite-plugin-monkey": "^8.1.0"
   }
 }
