@@ -26,7 +26,7 @@ Adds the preceding 10 terms to the term selector of the subject registration scr
 
 ### ELTE Timetable
 
-When empty this module fills in the timetable information of courses based on data fetched from [tanrend.elte.hu](https://tanrend.elte.hu/). It also adds this data to the timetable planner, but when used on that screen some data will be missing (such as current student count etc.)
+When empty the timetable information of courses will be filled in by this module based on data fetched from [tanrend.elte.hu](https://tanrend.elte.hu/). It also adds this data to the timetable planner, but when used on that screen some data will be missing (such as current student count etc.)
 
 ## LICENSE
 

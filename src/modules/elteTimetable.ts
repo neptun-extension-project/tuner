@@ -295,17 +295,10 @@ export const elteTimetable = createModule(()=>{
 						let timetable: Awaited<ReturnType<typeof getElteTimetableData>> | undefined;
 						for (const course of json.data) {
 							try {
-								if (timetable?.courses.filter(e=>e.subjectCode === subject.code).length === 0) {
-									// Skip fetching getCourseConnectedSubjects
-									// if there are no courses
-									// with the given name in the timetable info
-									continue;
-								}
 								let courseCodes: Set<string> | undefined;
 								if (timetable) {
 									courseCodes = new Set(
 										timetable.courses
-											.filter(e=>e.subjectCode === subject.code)
 											.map(e=>e.courseCode)
 											.filter(e=>e!=undefined)
 									);
