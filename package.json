@@ -1,7 +1,7 @@
 {
   "name": "tuner",
   "description": "nep-(fine)-tuner",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": "k",
   "type": "module",
   "scripts": {

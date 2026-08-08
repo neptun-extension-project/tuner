@@ -31,7 +31,7 @@
 
           src = ./.;
 
-          npmDepsHash = "sha256-KTeAPhRBUh1zh7qhJepXtU2Yoy0NY8ZhoTOvE+/1E+k=";
+          npmDepsHash = "sha256-zYffpq6twcND78sMPhyzLJoWs9qT8Uo1H0IGpKNYJfA=";
 
           doCheck = true;
 
