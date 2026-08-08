@@ -147,12 +147,65 @@ function getTimetableInfo(props: {
 	}
 }
 
+function linkifyTextNode(node: ChildNode) {
+	if (node.nodeType !== Node.TEXT_NODE) {
+		return;
+	}
+	const text = node.textContent ?? "";
+
+	const urlRegex = /https?:\/\/[^\s<>"']+/g;
+	const fragment = document.createDocumentFragment();
+
+	let lastIndex = 0;
+
+	for (const match of text.matchAll(urlRegex)) {
+		const url = match[0];
+		if (!url.startsWith("https://tanrend.elte.hu")) {
+			continue;
+		}
+		const index = match.index;
+
+		fragment.append(text.slice(lastIndex, index));
+
+		const a = document.createElement('a');
+		a.href = url;
+		a.textContent = url;
+
+		fragment.append(a);
+
+		lastIndex = index + url.length;
+	}
+
+	fragment.append(text.slice(lastIndex));
+
+	node.replaceWith(fragment);
+}
+
 export const elteTimetable = createModule(()=>{
 	let token: string | undefined;
 	const subjectInfos = new Map<string,SubjectInfo>();
 
 	return {
 		name: "ELTE Timetable",
+		observeMutations: [{
+			element: document.body,
+			options: { childList: true, subtree: true },
+			callback() {
+				const dialog = document.querySelector("neptun-course-details-dialog");
+				const elements = [...dialog?.querySelectorAll("dd") ?? []];
+				for (const el of elements) {
+					if (el.dataset["linkified"]) {
+						continue;
+					}
+					if (el.textContent.includes("https://tanrend.elte.hu")) {
+						el.dataset["linkified"] = "true";
+						for (const node of el.childNodes) {
+							linkifyTextNode(node);
+						}
+					}
+				}
+			}
+		}],
 		async onRequest({ request, controller }) {
 			try {
 				const authHeader = request.headers.get("Authorization");
